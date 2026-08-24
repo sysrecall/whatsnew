@@ -19,7 +19,7 @@ func main() {
 
 }
 
-func search(query string) map[string]any{} {
+func search(query string) map[string]any {
 	err := godotenv.Load()
 	if err != nil {
 		panic("Error laoding .env file")
@@ -45,4 +45,40 @@ func search(query string) map[string]any{} {
 	}
 
 	return result
+}
+
+func filter(result map[string]any) []string {
+	var links []string
+
+	blacklisted := []string{}
+
+	organicResults, ok := result["organic_results"].([]any)
+	if !ok {
+		return links
+	}
+
+	for _, item := range organicResults {
+		job, ok := item.(map[string]any)
+
+		if !ok {
+			continue
+		}
+
+		title, ok := job["title"].(string)
+		if !ok {
+			continue
+		}
+
+		title = strings.ToLower(title)
+
+		for _, keyword := range blacklisted {
+			if strings.Contains(title, strings.ToLower(keyword)) {
+				if link, ok := job["link"].(string); ok {
+					links = append(links, link)
+				}
+			}
+		}
+	}
+
+	return links
 }
