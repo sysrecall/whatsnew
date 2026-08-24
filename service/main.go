@@ -71,11 +71,17 @@ func filter(result map[string]any) []string {
 
 		title = strings.ToLower(title)
 
+		isBlacklisted := false
 		for _, keyword := range blacklisted {
-			if !strings.Contains(title, strings.ToLower(keyword)) {
-				if link, ok := job["link"].(string); ok {
-					links = append(links, link)
-				}
+			if strings.Contains(title, keyword) {
+				isBlacklisted = true
+				break
+			}
+		}
+
+		if !isBlacklisted {
+			if link, ok := job["link"].(string); ok {
+				links = append(links, link)
 			}
 		}
 	}
