@@ -50,7 +50,7 @@ func search(query string) map[string]any {
 func filter(result map[string]any) []string {
 	var links []string
 
-	blacklisted := []string{}
+	blacklisted := []string{"senior", "staff", "principal"}
 
 	organicResults, ok := result["organic_results"].([]any)
 	if !ok {
@@ -72,7 +72,7 @@ func filter(result map[string]any) []string {
 		title = strings.ToLower(title)
 
 		for _, keyword := range blacklisted {
-			if strings.Contains(title, strings.ToLower(keyword)) {
+			if !strings.Contains(title, strings.ToLower(keyword)) {
 				if link, ok := job["link"].(string); ok {
 					links = append(links, link)
 				}
