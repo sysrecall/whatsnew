@@ -1,2 +1,4 @@
 *.env
 *profile.md
+
+node_modules
