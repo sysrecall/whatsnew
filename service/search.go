@@ -40,12 +40,12 @@ func SearchApi(query string) map[string]any {
 	return result
 }
 
-type SearchRequest struct {
+type PlaywrightSearchRequest struct {
 	Queries  []string `json:"queries"`
 	MaxPages int      `json:"maxPages,omitempty"`
 }
 
-type SearchResponse struct {
+type PlaywrightSearchResponse struct {
 	Results []struct {
 		Qeury   string `json:"query"`
 		Results []struct {
@@ -55,15 +55,15 @@ type SearchResponse struct {
 	} `json:"results"`
 }
 
-func SearchPlaywright(queries []string, maxPages int) (*SearchResponse, error) {
-	body, _ := json.Marshal(SearchRequest{Queries: queries, MaxPages: maxPages})
+func SearchPlaywright(queries []string, maxPages int) (*PlaywrightSearchResponse, error) {
+	body, _ := json.Marshal(PlaywrightSearchRequest{Queries: queries, MaxPages: maxPages})
 	res, err := http.Post("http://localhost:3465/search", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
 	defer res.Body.Close()
 
-	var result SearchResponse
+	var result PlaywrightSearchResponse
 	if err := json.NewDecoder(res.Body).Decode(&result); err != nil {
 		return nil, err
 	}

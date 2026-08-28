@@ -2,7 +2,8 @@ import Fastify from 'fastify';
 import PQueue from 'p-queue';
 import { chromium } from 'playwright';
 import type { Browser } from 'playwright';
-import { scrapeGoogle } from './search.ts';
+import { scrapeGoogle as searchGoogle } from './search.ts';
+import { scrapeLink } from './scrape.ts';
 
 let browser: Browser;
 
@@ -13,12 +14,25 @@ app.post<{ Body: { queries: string[]; maxPages?: number } }>('/search', async (r
   const { queries, maxPages = 3 } = req.body;
 
   const jobs = queries.map((q) => 
-    queue.add(() => scrapeGoogle(browser, q, maxPages))
+    queue.add(() => searchGoogle(browser, q, maxPages))
   );
 
   const results = await Promise.all(jobs);
 
   return { results: queries.map((q, i) => ({ query: q, results: results[i] })) };
+});
+
+
+app.post<{ Body: { urls: string[] } }>('/scrape', async (req) => {
+  const { urls: urls } = req.body;
+
+  const jobs = urls.map((u) => 
+    queue.add(() => scrapeLink(browser, u))
+  );
+
+  const results = await Promise.all(jobs);
+
+  return { results: urls.map((u, i) => ({ url: u, result: results[i] })) };
 });
 
 app.listen({ port: 3465 }, async () => {
