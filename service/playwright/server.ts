@@ -2,14 +2,14 @@ import Fastify from 'fastify';
 import PQueue from 'p-queue';
 import { chromium } from 'playwright';
 import type { Browser } from 'playwright';
-import { scrapeGoogle } from './scrape.ts';
+import { scrapeGoogle } from './search.ts';
 
 let browser: Browser;
 
 const queue = new PQueue({ concurrency: 1 });
 const app = Fastify();
 
-app.post<{ Body: { queries: string[]; maxPages?: number } }>('/scrape', async (req) => {
+app.post<{ Body: { queries: string[]; maxPages?: number } }>('/search', async (req) => {
   const { queries, maxPages = 3 } = req.body;
 
   const jobs = queries.map((q) => 

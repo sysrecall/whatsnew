@@ -3,7 +3,6 @@ package main
 import "strings"
 
 func filter(result map[string]any) map[string]string {
-	// job: link
 	links := make(map[string]string)
 
 	blacklisted := []string{"senior", "staff", "principal"}
@@ -15,7 +14,6 @@ func filter(result map[string]any) map[string]string {
 
 	for _, item := range organicResults {
 		job, ok := item.(map[string]any)
-
 		if !ok {
 			continue
 		}
