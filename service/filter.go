@@ -2,14 +2,19 @@ package main
 
 import "strings"
 
-func filter(result map[string]any) map[string]string {
-	links := make(map[string]string)
+type JobListing struct {
+	Title string
+	Link  string
+}
 
-	blacklisted := []string{"senior", "staff", "principal"}
+func filter(result map[string]any) []JobListing {
+	var listings []JobListing
+
+	blacklisted := []string{"senior", "staff", "principal", "lead", "sr.", "founding"}
 
 	organicResults, ok := result["organic_results"].([]any)
 	if !ok {
-		return links
+		return listings
 	}
 
 	for _, item := range organicResults {
@@ -33,12 +38,17 @@ func filter(result map[string]any) map[string]string {
 			}
 		}
 
-		if !isBlacklisted {
-			if link, ok := job["link"].(string); ok {
-				links[title] = link
-			}
+		if isBlacklisted {
+			continue
 		}
+
+		link, ok := job["link"].(string)
+		if !ok {
+			continue
+		}
+
+		listings = append(listings, JobListing{Title: title, Link: link})
 	}
 
-	return links
+	return listings
 }
