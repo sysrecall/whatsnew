@@ -12,9 +12,14 @@ export async function scrapeLink(
 
   try {
     await page.goto(url, {
-      waitUntil: "domcontentloaded"
+      waitUntil: "domcontentloaded",
+      timeout: 30_000,
     });
 
+    await page.waitForLoadState("networkidle", { timeout: 80_000 });
+
+    await page.waitForTimeout(1000);
+    
     return await page.locator('body').innerText();
     
   } finally {
