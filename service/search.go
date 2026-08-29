@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"os"
+	"strconv"
 
 	"bytes"
 	"encoding/json"
@@ -12,7 +13,9 @@ import (
 	"github.com/serpapi/serpapi-golang"
 )
 
-func SearchApi(query string) map[string]any {
+const resultsPerPage = 10
+
+func SearchApi(query string, maxNumPages int) map[string]any {
 	err := godotenv.Load()
 	if err != nil {
 		panic("Error laoding .env file")
@@ -24,20 +27,37 @@ func SearchApi(query string) map[string]any {
 	setting.Engine = "google"
 
 	client := serpapi.NewClient(setting)
-	parameter := map[string]string{
-		"q":             query,
-		"hl":            "en",
-		"gl":            "us",
-		"tbs":           "qdr:d",
-		"google_domain": "google.com",
+
+	var allResults []any
+
+	for page := range maxNumPages {
+		parameter := map[string]string{
+			"q":             query,
+			"hl":            "en",
+			"gl":            "us",
+			"tbs":           "qdr:d",
+			"google_domain": "google.com",
+			"start":         strconv.Itoa(page * resultsPerPage),
+		}
+
+		result, err := client.Search(parameter)
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		organicResults, ok := result["organic_results"].([]any)
+		if !ok || len(organicResults) == 0 {
+			break
+		}
+
+		allResults = append(allResults, organicResults...)
+
+		if len(organicResults) < resultsPerPage {
+			break
+		}
 	}
 
-	result, err := client.Search(parameter)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	return result
+	return map[string]any{"organic_results": allResults}
 }
 
 type PlaywrightSearchRequest struct {

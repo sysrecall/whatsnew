@@ -3,29 +3,43 @@ package main
 import (
 	"fmt"
 	"os"
+
+	"github.com/BurntSushi/toml"
 )
+
+type Config struct {
+	Profile string   `toml:"profile"`
+	Queries []string `toml:"queries"`
+}
 
 func main() {
 	// 1. search for a query
-	query := "test"
-	result := SearchApi(query)
-
-	// 1.5 transform result to []string (list of urls)
-	var urls []string
-
-	organicResults, ok := result["organic_results"].([]any)
-	if !ok {
-		panic("malformed results")
+	configFile, err := os.ReadFile("config.toml")
+	if err != nil {
+		panic(err)
 	}
 
-	for _, item := range organicResults {
-		resultItem, ok := item.(map[string]any)
-		if !ok {
-			continue
-		}
+	var config Config
+	_, err = toml.Decode(string(configFile), &config)
+	if err != nil {
+		panic(err)
+	}
 
-		if link, ok := resultItem["link"].(string); ok {
-			urls = append(urls, link)
+	// run every configured query and apply the blacklist filter to each
+	// result set, de-duping urls across queries
+	seen := make(map[string]bool)
+	var urls []string
+
+	for _, query := range config.Queries {
+		result := SearchApi(query, 4)
+
+		filtered := filter(result)
+
+		for _, link := range filtered {
+			if !seen[link] {
+				seen[link] = true
+				urls = append(urls, link)
+			}
 		}
 	}
 
@@ -47,7 +61,7 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
-		fmt.Printf("%#v", output)
+		fmt.Printf("%v", output)
 	}
 
 	// 4. score and display
