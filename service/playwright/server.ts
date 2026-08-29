@@ -27,7 +27,12 @@ app.post<{ Body: { urls: string[] } }>('/scrape', async (req) => {
   const { urls: urls } = req.body;
 
   const jobs = urls.map((u) => 
-    queue.add(() => scrapeLink(browser, u))
+    queue.add( () => 
+      scrapeLink(browser, u).catch((err) => {
+        console.error(`scrape failed for ${u}: ${ err instanceof Error ? err.message : err }`)
+        return "";
+      })
+    )
   );
 
   const results = await Promise.all(jobs);
