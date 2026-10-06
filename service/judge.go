@@ -6,11 +6,28 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/joho/godotenv"
+)
+
+// rateLimitError marks a 429 response as retryable, carrying how long the
+// API told us to wait (if any) before trying again.
+type rateLimitError struct {
+	retryAfter time.Duration
+	err        error
+}
+
+func (e *rateLimitError) Error() string { return e.err.Error() }
+func (e *rateLimitError) Unwrap() error { return e.err }
+
+const (
+	judgeMaxRetries     = 5
+	judgeInitialBackoff = 2 * time.Second
 )
 
 func llmJudge(profile string, jobDescription string) (string, error) {
@@ -41,9 +58,49 @@ func llmJudge(profile string, jobDescription string) (string, error) {
 		return "", errors.New("GEMINI_API_KEY is not set")
 	}
 
-	url := "https://generativelanguage.googleapis.com/v1beta/interactions"
+	payload := buildJudgePayload(prompt)
 
-	payload := map[string]any{
+	payloadJSON, err := json.Marshal(payload)
+	if err != nil {
+		return "", fmt.Errorf("unable to encode payload into JSON: %w", err)
+	}
+
+	backoff := judgeInitialBackoff
+
+	for attempt := 0; ; attempt++ {
+		text, err := callGeminiInteractions(apiKey, payloadJSON)
+		if err == nil {
+			return text, nil
+		}
+
+		var rlErr *rateLimitError
+		if !errors.As(err, &rlErr) {
+			// not a rate limit - not worth retrying
+			return "", err
+		}
+
+		if attempt >= judgeMaxRetries {
+			return "", fmt.Errorf("gemini rate limit persisted after %d retries: %w", judgeMaxRetries, err)
+		}
+
+		wait := backoff
+		if rlErr.retryAfter > 0 {
+			wait = rlErr.retryAfter
+		}
+
+		slog.Warn("gemini rate limited, retrying",
+			"attempt", attempt+1,
+			"max_retries", judgeMaxRetries,
+			"wait", wait,
+		)
+
+		time.Sleep(wait)
+		backoff *= 2
+	}
+}
+
+func buildJudgePayload(prompt string) map[string]any {
+	return map[string]any{
 		"model": "gemini-3.6-flash",
 		"input": prompt,
 		"response_format": map[string]any{
@@ -103,11 +160,14 @@ func llmJudge(profile string, jobDescription string) (string, error) {
 			},
 		},
 	}
+}
 
-	payloadJSON, err := json.Marshal(payload)
-	if err != nil {
-		return "", fmt.Errorf("unable to encode payload into JSON: %w", err)
-	}
+// callGeminiInteractions performs a single call to the Interactions API. A
+// 429 response is returned as a *rateLimitError so the caller can decide to
+// retry; any other non-2xx status is returned as a plain (non-retryable)
+// error.
+func callGeminiInteractions(apiKey string, payloadJSON []byte) (string, error) {
+	url := "https://generativelanguage.googleapis.com/v1beta/interactions"
 
 	client := &http.Client{
 		Timeout: 10 * time.Minute,
@@ -134,6 +194,13 @@ func llmJudge(profile string, jobDescription string) (string, error) {
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		return "", fmt.Errorf("unable to read response: %w", err)
+	}
+
+	if res.StatusCode == http.StatusTooManyRequests {
+		return "", &rateLimitError{
+			retryAfter: parseRetryAfter(res.Header),
+			err:        fmt.Errorf("API returned %s: %s", res.Status, string(body)),
+		}
 	}
 
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
@@ -173,4 +240,19 @@ func llmJudge(profile string, jobDescription string) (string, error) {
 	}
 
 	return "", errors.New("no model output found in response")
+}
+
+// parseRetryAfter reads a standard Retry-After header (seconds form) if
+// present. Google's Gemini API doesn't always set this, so callers should
+// fall back to their own backoff when it returns 0.
+func parseRetryAfter(h http.Header) time.Duration {
+	v := h.Get("Retry-After")
+	if v == "" {
+		return 0
+	}
+	secs, err := strconv.Atoi(v)
+	if err != nil {
+		return 0
+	}
+	return time.Duration(secs) * time.Second
 }

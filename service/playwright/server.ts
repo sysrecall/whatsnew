@@ -41,7 +41,8 @@ app.post<{ Body: { urls: string[] } }>('/scrape', async (req) => {
 });
 
 app.listen({ port: 3465 }, async () => {
-  browser = await chromium.launch({ headless: false });
+  // browser = await chromium.launch({ headless: false });
+  browser = await chromium.launch();
   console.log("Scraper service ready on :3465");
 })
 
