@@ -1,5 +1,0 @@
-*.env
-*profile.md
-*config.toml
-
-node_modules
