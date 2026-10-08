@@ -1,0 +1,6 @@
+[
+  { "query": "software engineer python remote", "location": "remote" },
+  { "query": "backend engineer distributed systems", "location": "United States", "max_results": 20 },
+  { "query": "python platform engineer", "freshness": "pw" },
+  { "query": "new grad software engineer", "exclude_title_keywords": ["staff", "principal"], "enabled": false }
+]

@@ -1,0 +1,45 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "AZURE_STORAGE_CONNECTION_STRING": "UseDevelopmentStorage=true",
+    "AUTO_CREATE_QUEUES": "true",
+
+    "SEARCH_SCHEDULE": "0 */30 * * * *",
+    "MAINTENANCE_SCHEDULE": "0 */15 * * * *",
+    "SEARCH_ENABLED": "true",
+
+    "BRAVE_API_KEY": "<brave-key>",
+    "BRAVE_RESULTS_PER_QUERY": "20",
+    "BRAVE_MAX_PAGES": "1",
+    "BRAVE_FRESHNESS": "pd",
+    "SEARCH_MAX_NEW_JOBS_PER_RUN": "50",
+    "TITLE_EXCLUDE_KEYWORDS": "senior,staff,principal,lead,sr.,founding",
+    "SEARCH_QUERIES_PATH": "config/search_queries.json",
+    "PROFILE_PATH": "config/profile.json",
+
+    "INGEST_QUEUE_NAME": "job-urls",
+    "NOTIFICATION_QUEUE_NAME": "job-notifications",
+    "QUEUE_MAX_DEQUEUE_COUNT": "5",
+
+    "FIRECRAWL_API_KEY": "<firecrawl-key>",
+    "FIRECRAWL_MIN_INTERVAL_SECONDS": "0.5",
+
+    "ServiceBusConnection": "<service-bus-connection-string>",
+    "SERVICE_BUS_CONNECTION_STRING": "<service-bus-connection-string>",
+    "SERVICE_BUS_QUEUE_NAME": "scraped-jobs",
+    "SERVICE_BUS_MAX_DELIVERY_COUNT": "5",
+
+    "GEMINI_API_KEY": "<gemini-key>",
+    "GEMINI_MODEL": "gemini-3.6-flash",
+    "GEMINI_MAX_ATTEMPTS": "3",
+
+    "DATABASE_CONNECTION_STRING": "postgresql://jobs:jobs@localhost:5432/jobs",
+
+    "NOTIFICATION_PROVIDER": "ntfy",
+    "NOTIFICATION_TARGET": "my-private-topic-name",
+    "NOTIFICATION_API_KEY": "",
+    "MATCH_NOTIFICATION_THRESHOLD": "85"
+  }
+}

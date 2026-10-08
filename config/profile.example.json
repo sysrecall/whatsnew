@@ -1,0 +1,21 @@
+{
+  "about": "Paste the contents of your old profile.md here, or leave empty and fill the structured fields below.",
+  "skills": ["Python", "Go", "SQL", "distributed systems", "REST APIs"],
+  "technologies": ["PostgreSQL", "Docker", "Azure", "Kubernetes"],
+  "experience_years": { "total": 3, "python": 3, "go": 2 },
+  "education": [{ "degree": "BSc", "field": "Computer Science", "institution": "Example University", "year": 2023 }],
+  "current_location": "New York, NY",
+  "target_locations": ["New York, NY", "Remote (US)"],
+  "preferred_work_mode": ["remote", "hybrid"],
+  "work_authorization": ["Needs employer sponsorship (example - replace)"],
+  "visa_requirements": [],
+  "requires_visa_sponsorship": null,
+  "preferred_roles": ["Backend Engineer", "Software Engineer", "Platform Engineer"],
+  "excluded_roles": ["Sales", "Recruiter", "Intern"],
+  "preferred_companies": [],
+  "excluded_companies": [],
+  "industries": ["developer tools", "fintech"],
+  "minimum_salary": 100000,
+  "salary_currency": "USD",
+  "seniority_target": ["junior", "mid"]
+}

@@ -1,0 +1,30 @@
+{
+  "version": "2.0",
+  "logging": {
+    "logLevel": { "default": "Information", "Host.Results": "Error", "Function": "Information", "Host.Aggregator": "Trace" },
+    "applicationInsights": {
+      "samplingSettings": { "isEnabled": true, "maxTelemetryItemsPerSecond": 5, "excludedTypes": "Request;Exception" },
+      "enableLiveMetricsFilters": true
+    }
+  },
+  "extensionBundle": { "id": "Microsoft.Azure.Functions.ExtensionBundle", "version": "[4.*, 5.0.0)" },
+  "extensions": {
+    "queues": {
+      "batchSize": 4,
+      "newBatchThreshold": 2,
+      "maxDequeueCount": 5,
+      "visibilityTimeout": "00:01:00",
+      "maxPollingInterval": "00:00:30",
+      "messageEncoding": "base64"
+    },
+    "serviceBus": {
+      "prefetchCount": 0,
+      "autoCompleteMessages": true,
+      "maxAutoLockRenewalDuration": "00:10:00",
+      "maxConcurrentCalls": 2,
+      "maxConcurrentSessions": 1
+    }
+  },
+  "functionTimeout": "00:10:00",
+  "retry": { "strategy": "disable" }
+}

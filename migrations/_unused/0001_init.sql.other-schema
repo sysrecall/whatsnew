@@ -1,0 +1,124 @@
+-- 0001_init.sql : core schema for the job pipeline (PostgreSQL 14+)
+-- Applied by scripts/migrate.py (tracked in schema_migrations). Idempotent.
+
+CREATE TABLE IF NOT EXISTS jobs (
+    id               uuid PRIMARY KEY,                 -- UUID5(normalized_url): also the correlation id
+    url              text        NOT NULL,             -- first URL form we saw
+    normalized_url   text        NOT NULL,
+    domain           text,
+    company          text,
+    title            text,
+    location         text,
+    work_mode        text,
+    description      text,                             -- cleaned text sent to the LLM
+    raw_content      text,                             -- raw scraped markdown (re-evaluation without re-scraping)
+    content_hash     text,
+    content_simhash  bigint,                           -- 64-bit SimHash, signed
+    source           text,                             -- e.g. "brave"
+    search_query     text,
+    run_id           text,
+    status           text        NOT NULL DEFAULT 'new',
+    fingerprint      text,                             -- company+title+place identity (notification dedup)
+    duplicate_of     uuid REFERENCES jobs (id) ON DELETE SET NULL,
+    times_seen       integer     NOT NULL DEFAULT 1,
+    scrape_attempts  integer     NOT NULL DEFAULT 0,
+    last_error       text,
+    discovered_at    timestamptz NOT NULL DEFAULT now(),
+    last_seen_at     timestamptz NOT NULL DEFAULT now(),
+    queued_at        timestamptz,
+    scraped_at       timestamptz,
+    evaluated_at     timestamptz,
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    updated_at       timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT jobs_status_chk CHECK (status IN (
+        'new', 'queued', 'scraped', 'evaluated', 'strong_match', 'match', 'rejected',
+        'duplicate', 'scrape_failed', 'eval_failed', 'expired', 'closed'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS jobs_normalized_url_uq ON jobs (normalized_url);
+CREATE INDEX IF NOT EXISTS jobs_url_idx            ON jobs (url);
+CREATE INDEX IF NOT EXISTS jobs_company_idx        ON jobs (lower(company));
+CREATE INDEX IF NOT EXISTS jobs_status_idx         ON jobs (status);
+CREATE INDEX IF NOT EXISTS jobs_discovered_at_idx  ON jobs (discovered_at DESC);
+CREATE INDEX IF NOT EXISTS jobs_evaluated_at_idx   ON jobs (evaluated_at DESC) WHERE evaluated_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS jobs_last_seen_idx      ON jobs (last_seen_at);
+CREATE INDEX IF NOT EXISTS jobs_queued_at_idx      ON jobs (queued_at) WHERE queued_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS jobs_fingerprint_idx    ON jobs (fingerprint) WHERE fingerprint IS NOT NULL;
+CREATE INDEX IF NOT EXISTS jobs_content_hash_idx   ON jobs (content_hash) WHERE content_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS jobs_simhash_recent_idx ON jobs (scraped_at DESC) WHERE content_simhash IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS evaluations (
+    id                  uuid PRIMARY KEY,
+    job_id              uuid        NOT NULL REFERENCES jobs (id) ON DELETE CASCADE,
+    evaluation_key      text        NOT NULL,          -- hash(job content, prompt, profile): idempotency key
+    is_current          boolean     NOT NULL DEFAULT false,
+    match               boolean     NOT NULL,
+    match_score         smallint    NOT NULL CHECK (match_score BETWEEN 0 AND 100),  -- final (reconciled) score
+    llm_score           smallint    NOT NULL CHECK (llm_score BETWEEN 0 AND 100),    -- raw score from the model
+    confidence          real        NOT NULL,
+    decision            text        NOT NULL,          -- final decision (derived in code)
+    llm_decision        text        NOT NULL,          -- what the model recommended
+    visa_result         text        NOT NULL,          -- compatible | incompatible | unclear | not_mentioned
+    salary_result       text        NOT NULL,          -- meets | below_minimum | not_listed | unknown
+    skills_match        smallint    NOT NULL,
+    experience_match    smallint    NOT NULL,
+    red_flags           jsonb       NOT NULL DEFAULT '[]'::jsonb,
+    positive_signals    jsonb       NOT NULL DEFAULT '[]'::jsonb,
+    reason              text        NOT NULL,
+    full_evaluation     jsonb       NOT NULL,          -- complete validated model output
+    model               text        NOT NULL,
+    prompt_version      text        NOT NULL,
+    profile_hash        text        NOT NULL,
+    schema_version      integer     NOT NULL DEFAULT 1,
+    gemini_attempts     integer     NOT NULL DEFAULT 1,
+    latency_ms          integer,
+    evaluated_at        timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS evaluations_key_uq           ON evaluations (evaluation_key);
+CREATE UNIQUE INDEX IF NOT EXISTS evaluations_current_job_uq   ON evaluations (job_id) WHERE is_current;
+CREATE INDEX IF NOT EXISTS evaluations_job_idx                 ON evaluations (job_id);
+CREATE INDEX IF NOT EXISTS evaluations_match_score_idx         ON evaluations (match_score DESC) WHERE is_current;
+CREATE INDEX IF NOT EXISTS evaluations_decision_idx            ON evaluations (decision) WHERE is_current;
+CREATE INDEX IF NOT EXISTS evaluations_evaluated_at_idx        ON evaluations (evaluated_at DESC);
+CREATE INDEX IF NOT EXISTS evaluations_full_evaluation_gin     ON evaluations USING gin (full_evaluation jsonb_path_ops);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    job_id        uuid        NOT NULL REFERENCES jobs (id) ON DELETE CASCADE,
+    channel       text        NOT NULL,
+    status        text        NOT NULL,
+    fingerprint   text,
+    score         smallint,
+    attempts      integer     NOT NULL DEFAULT 0,
+    reason        text,
+    last_error    text,
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    updated_at    timestamptz NOT NULL DEFAULT now(),
+    enqueued_at   timestamptz,
+    sent_at       timestamptz,
+    PRIMARY KEY (job_id, channel),                    -- at most one notification per job and channel
+    CONSTRAINT notifications_status_chk CHECK (status IN
+        ('pending', 'enqueued', 'sending', 'sent', 'failed', 'suppressed'))
+);
+CREATE INDEX IF NOT EXISTS notifications_fingerprint_idx ON notifications (fingerprint) WHERE fingerprint IS NOT NULL;
+CREATE INDEX IF NOT EXISTS notifications_status_idx      ON notifications (status);
+
+-- Append-only audit trail: answers "what happened to this job and why?" from SQL alone.
+CREATE TABLE IF NOT EXISTS job_events (
+    id          bigserial PRIMARY KEY,
+    job_id      uuid        NOT NULL REFERENCES jobs (id) ON DELETE CASCADE,
+    event       text        NOT NULL,
+    detail      jsonb,
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS job_events_job_idx ON job_events (job_id, created_at);
+
+-- Convenience view for browsing results.
+CREATE OR REPLACE VIEW v_job_matches AS
+SELECT j.id, j.title, j.company, j.location, j.work_mode, j.status, j.url,
+       e.match_score, e.decision, e.confidence, e.visa_result, e.salary_result,
+       e.reason, j.discovered_at, j.evaluated_at, n.status AS notification_status
+FROM jobs j
+JOIN evaluations e ON e.job_id = j.id AND e.is_current
+LEFT JOIN notifications n ON n.job_id = j.id
+ORDER BY e.match_score DESC, j.evaluated_at DESC;

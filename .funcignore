@@ -1,0 +1,12 @@
+.venv
+tests
+infrastructure
+docs
+scripts
+.git
+.gitignore
+local.settings.json
+__pycache__
+.pytest_cache
+requirements-dev.txt
+docker-compose.yml

@@ -1,0 +1,30 @@
+# Local dependencies. Service Bus has no lightweight emulator without SQL Server;
+# the optional `servicebus` profile runs Microsoft's official emulator.
+#   docker compose up -d                       # azurite + postgres
+#   docker compose --profile servicebus up -d  # + service bus emulator
+services:
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: azurite --silent --loose --skipApiVersionCheck --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0
+    ports: ["10000:10000", "10001:10001", "10002:10002"]
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_USER: jobs, POSTGRES_PASSWORD: jobs, POSTGRES_DB: jobs }
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+  sqledge:
+    profiles: ["servicebus"]
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "LocalDev!Passw0rd" }
+  servicebus:
+    profiles: ["servicebus"]
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    depends_on: [sqledge]
+    environment:
+      ACCEPT_EULA: "Y"
+      SQL_SERVER: sqledge
+      MSSQL_SA_PASSWORD: "LocalDev!Passw0rd"
+    volumes: ["./infrastructure/servicebus-emulator-config.json:/ServiceBus_Emulator/ConfigFiles/Config.json"]
+    ports: ["5672:5672"]
+volumes:
+  pgdata: {}
