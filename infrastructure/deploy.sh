@@ -27,11 +27,11 @@ PGNAME=$(echo "$PGHOST" | cut -d. -f1)
 
 echo "==> database migration (temporary firewall rule for this machine)"
 MYIP=$(curl -s https://api.ipify.org)
-az postgres flexible-server firewall-rule create -g "$RG" -n "$PGNAME" --rule-name tmp-deploy \
+az postgres flexible-server firewall-rule create -g "$RG" --server-name "$PGNAME" --rule-name tmp-deploy \
    --start-ip-address "$MYIP" --end-ip-address "$MYIP" -o none
 DATABASE_CONNECTION_STRING="postgresql://jobsadmin:${POSTGRES_ADMIN_PASSWORD}@${PGHOST}:5432/jobs?sslmode=require" \
    python3 "$ROOT/scripts/migrate.py"
-az postgres flexible-server firewall-rule delete -g "$RG" -n "$PGNAME" --rule-name tmp-deploy --yes -o none
+az postgres flexible-server firewall-rule delete -g "$RG" --server-name "$PGNAME" --rule-name tmp-deploy --yes -o none
 
 echo "==> config blobs (only if absent - never overwrites your edits)"
 for f in profile search_queries; do

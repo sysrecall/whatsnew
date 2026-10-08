@@ -1,0 +1,113 @@
+[
+  {
+    "query": "site:jobs.ashbyhq.com Golang remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:jobs.ashbyhq.com Rust remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:jobs.ashbyhq.com TypeScript remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:jobs.lever.co Golang remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:jobs.lever.co Rust remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:jobs.lever.co TypeScript remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:job-boards.greenhouse.io Golang remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:job-boards.greenhouse.io Rust remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:job-boards.greenhouse.io TypeScript remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:apply.workable.com Golang remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:apply.workable.com Rust remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:apply.workable.com TypeScript remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:jobs.ashbyhq.com engineer \"visa sponsorship\" remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:jobs.lever.co engineer \"visa sponsorship\" remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:job-boards.greenhouse.io engineer \"visa sponsorship\" remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20
+  },
+  {
+    "query": "site:jobs.ashbyhq.com engineer \"work from anywhere\" NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20,
+    "enabled": false
+  },
+  {
+    "query": "site:jobs.lever.co engineer \"work from anywhere\" NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20,
+    "enabled": false
+  },
+  {
+    "query": "site:job-boards.greenhouse.io engineer \"work from anywhere\" NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20,
+    "enabled": false
+  },
+  {
+    "query": "site:boards.greenhouse.io OR site:recruitee.com OR site:teamtailor.com OR site:breezy.hr OR site:applytojob.com OR site:jobs.smartrecruiters.com Golang remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20,
+    "enabled": false
+  },
+  {
+    "query": "site:boards.greenhouse.io OR site:recruitee.com OR site:teamtailor.com OR site:breezy.hr OR site:applytojob.com OR site:jobs.smartrecruiters.com Rust remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20,
+    "enabled": false
+  },
+  {
+    "query": "site:boards.greenhouse.io OR site:recruitee.com OR site:teamtailor.com OR site:breezy.hr OR site:applytojob.com OR site:jobs.smartrecruiters.com TypeScript remote NOT intitle:senior NOT intitle:staff NOT intitle:principal NOT intitle:lead",
+    "freshness": "pd",
+    "max_results": 20,
+    "enabled": false
+  }
+]
