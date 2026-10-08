@@ -19,7 +19,7 @@ from pydantic import ValidationError
 
 from core.config import Settings
 from core.errors import (
-    ConfigError, InvalidUrlError, LLMOutputError, PageGoneError, PermanentError, PipelineError,
+    BudgetExceededError, ConfigError, InvalidUrlError, LLMOutputError, PageGoneError, PermanentError, PipelineError,
     RateLimitedError, TransientError,
 )
 from core.logging import StageLogger, timed
@@ -42,20 +42,36 @@ maint_log = StageLogger("maintenance")
 
 # ======================================================================= A. search
 def run_search(*, settings: Settings, db: Any, config: Any, brave: Any, ingest: Any,
-               run_id: str | None = None) -> dict[str, int]:
+               run_id: str | None = None, firecrawl_budget: Any | None = None) -> dict[str, int]:
     run_id = run_id or uuid.uuid4().hex[:12]
     queries = config.search_queries()
     stats = dict(queries=len(queries), queries_failed=0, raw=0, filtered=0, invalid_url=0,
-                 duplicate_in_run=0, duplicate_known=0, enqueued=0, enqueue_failed=0, capped=0)
+                 duplicate_in_run=0, duplicate_known=0, enqueued=0, enqueue_failed=0, capped=0,
+                 budget_stopped=0)
     seen = RunDeduper()
     budget = settings.search_max_new_jobs_per_run
     last_error: Exception | None = None
+
+    # Don't discover more work than the Firecrawl budget can pay for. Jobs already waiting to be
+    # scraped count against what is left, so a backlog can never outgrow the budget.
+    if firecrawl_budget is not None and firecrawl_budget.enabled:
+        room = (firecrawl_budget.remaining() or 0) - db.count_pending_scrapes()
+        if room <= 0:
+            stats["budget_stopped"] = 1
+            search_log.warning("search.skipped_firecrawl_budget", run_id=run_id,
+                               remaining=firecrawl_budget.remaining(), pending=db.count_pending_scrapes())
+            return stats
+        budget = min(budget, room) if budget else room
 
     for q in queries:
         qlog = search_log
         with timed() as t:
             try:
                 hits = brave.search(q)
+            except BudgetExceededError as exc:
+                stats["budget_stopped"] = 1
+                qlog.warning("search.brave_budget_exhausted", run_id=run_id, error=str(exc))
+                break  # remaining queries would all be denied too
             except PipelineError as exc:
                 stats["queries_failed"] += 1
                 last_error = exc
@@ -113,7 +129,7 @@ def run_search(*, settings: Settings, db: Any, config: Any, brave: Any, ingest: 
                         dropped=dropped, new=new_for_query, duration_ms=t["ms"])
 
     search_log.info("search.run_done", run_id=run_id, **stats)
-    if stats["queries_failed"] == stats["queries"] and last_error:
+    if stats["queries_failed"] == stats["queries"] and last_error and not stats["budget_stopped"]:
         raise last_error  # every query failed: make the timer invocation visibly fail
     return stats
 
@@ -134,7 +150,8 @@ def _scraped_message_from_job(settings: Settings, job: dict[str, Any], *, attemp
 
 
 def run_scrape(*, settings: Settings, db: Any, firecrawl: Any, publisher: Any, raw_message: str,
-               dequeue_count: int = 1, max_dequeue_count: int = 5) -> str:
+               dequeue_count: int = 1, max_dequeue_count: int = 5,
+               firecrawl_budget: Any | None = None) -> str:
     """Returns an outcome label (useful for tests/logs)."""
     try:
         msg = DiscoveredJobMessage.model_validate_json(raw_message)
@@ -152,6 +169,13 @@ def run_scrape(*, settings: Settings, db: Any, firecrawl: Any, publisher: Any, r
     log = scrape_log.bind(job_id)
     log.info("scrape.received", url=msg.url, query=msg.search_query, dequeue_count=dequeue_count,
              reason=msg.reason, discovered_at=msg.discovered_at)
+
+    if firecrawl_budget is not None and firecrawl_budget.exhausted():
+        # Checked BEFORE claiming the job: no attempt is consumed, the message completes (so it can't
+        # be poisoned), and `maintenance` re-queues the job once budget is available again.
+        log.warning("scrape.deferred_budget", remaining=0)
+        db.record_event(job_id, "scrape", "deferred_budget", {"reason": "firecrawl budget exhausted"})
+        return "deferred_budget"
 
     gate = db.begin_scrape(job_id, lease_seconds=settings.scrape_lease_seconds,
                            max_attempts=settings.max_scrape_attempts)
@@ -171,6 +195,10 @@ def run_scrape(*, settings: Settings, db: Any, firecrawl: Any, publisher: Any, r
     try:
         with timed() as t:
             result = firecrawl.scrape(msg.url, job_id=job_id)
+    except BudgetExceededError as exc:  # budget ran out between the pre-check and a (retry) call
+        db.release_scrape(job_id)
+        log.warning("scrape.deferred_budget", error=str(exc), period=exc.period, limit=exc.limit, used=exc.used)
+        return "deferred_budget"
     except PageGoneError as exc:
         db.save_scrape_failure(job_id, str(exc), closed=True)
         log.info("scrape.page_gone", error=str(exc), duration_ms=t.get("ms"))
@@ -328,11 +356,23 @@ def run_notify(*, settings: Settings, db: Any, notifier: Any, raw_message: str) 
 
 
 # ======================================================================= E. maintenance
-def run_maintenance(*, settings: Settings, db: Any, ingest: Any, notif_queue: Any) -> dict[str, int]:
-    stats = dict(requeued=0, requeue_failed=0, notifications_redispatched=0, expired=0)
+def run_maintenance(*, settings: Settings, db: Any, ingest: Any, notif_queue: Any,
+                    firecrawl_budget: Any | None = None) -> dict[str, int]:
+    stats = dict(requeued=0, requeue_failed=0, notifications_redispatched=0, expired=0, requeue_skipped_budget=0)
 
-    for row in db.claim_jobs_for_requeue(stale_minutes=settings.requeue_stale_after_minutes,
-                                         max_scrape_attempts=settings.max_scrape_attempts):
+    stale: list[dict[str, Any]] = []
+    if firecrawl_budget is not None and firecrawl_budget.exhausted():
+        stats["requeue_skipped_budget"] = 1  # re-queueing would only churn; resumes when budget resets
+        maint_log.warning("maintenance.requeue_skipped_firecrawl_budget")
+    else:
+        limit = 100
+        if firecrawl_budget is not None and firecrawl_budget.enabled:
+            limit = max(0, min(limit, firecrawl_budget.remaining() or 0))
+        if limit:
+            stale = db.claim_jobs_for_requeue(stale_minutes=settings.requeue_stale_after_minutes,
+                                              max_scrape_attempts=settings.max_scrape_attempts, limit=limit)
+
+    for row in stale:
         msg = DiscoveredJobMessage(
             job_id=row["id"], url=row["url"], normalized_url=row["normalized_url"],
             source_domain=row["url_domain"] or "", source=row["source"] or "brave",

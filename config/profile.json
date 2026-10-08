@@ -1,0 +1,114 @@
+{
+  "about": "Early-career backend-leaning full-stack engineer with experience in Go, Rust, and TypeScript, combining systems programming, real-time backend development, end-to-end product engineering, and hands-on AI/transformer work. Built a trading tools marketplace with TypeScript, Node.js, PostgreSQL, Stripe, authentication, webhooks, and CI/CD; a Go/WebRTC real-time video chat system using WebSockets; and QuickShare, a Rust/Win32 file-sharing utility using named pipes and asynchronous I/O. Also experienced with PyTorch and transformer/attention-based research, with strong interests in backend systems, concurrency, networking, reliability, systems programming, and AI.",
+  "skills": [
+    "Python",
+    "TypeScript",
+    "JavaScript",
+    "Go",
+    "Rust",
+    "SQL",
+    "Backend engineering",
+    "Full-stack development",
+    "REST APIs",
+    "WebSockets",
+    "WebRTC",
+    "Concurrency",
+    "Networking",
+    "Systems programming",
+    "Database design",
+    "Authentication",
+    "Payment integrations",
+    "Webhooks",
+    "CI/CD",
+    "AI/ML",
+    "Transformer research",
+    "First-principles problem solving"
+  ],
+  "technologies": [
+    "PostgreSQL",
+    "Node.js",
+    "React",
+    "Next.js",
+    "Docker",
+    "DigitalOcean",
+    "Git",
+    "Stripe",
+    "PyTorch",
+    "Win32 APIs",
+    "Named pipes",
+    "Asynchronous I/O"
+  ],
+  "experience_years": {
+    "total": 0,
+    "python": 0,
+    "go": 0,
+    "typescript": 0,
+    "rust": 0
+  },
+  "education": [
+    {
+      "degree": "BSc",
+      "field": "Computer Science and Engineering",
+      "institution": null,
+      "year": 2026,
+      "gpa": 3.71
+    }
+  ],
+  "current_location": "Dhaka, Bangladesh",
+  "target_locations": [
+    "Remote (Worldwide)",
+    "Dhaka, Bangladesh",
+    "International locations with visa sponsorship",
+    "International locations where work authorization is available"
+  ],
+  "preferred_work_mode": [
+    "remote",
+    "hybrid",
+    "on-site"
+  ],
+  "work_authorization": [
+    "Authorized to work in Bangladesh",
+    "Requires employer-sponsored work authorization outside Bangladesh"
+  ],
+  "visa_requirements": [
+    "Employer sponsorship required for roles outside Bangladesh"
+  ],
+  "requires_visa_sponsorship": true,
+  "preferred_roles": [
+    "Backend Engineer",
+    "Software Engineer",
+    "Full-Stack Engineer",
+    "Systems Software Engineer",
+    "AI Software Engineer",
+    "Applied AI Engineer",
+    "ML/AI Engineer",
+    "Rust Software Engineer",
+    "Go Software Engineer",
+    "Real-Time Backend Engineer",
+    "Founding Engineer"
+  ],
+  "excluded_roles": [
+    "Sales",
+    "Recruiter",
+    "Senior Engineer roles requiring 3+ years of professional experience",
+    "Roles requiring technologies with no established experience"
+  ],
+  "preferred_companies": [],
+  "excluded_companies": [],
+  "industries": [
+    "Developer tools",
+    "Fintech",
+    "AI/ML",
+    "Software infrastructure",
+    "Systems software",
+    "Real-time applications",
+    "Startups"
+  ],
+  "minimum_salary": null,
+  "salary_currency": "USD",
+  "seniority_target": [
+    "intern",
+    "entry-level",
+    "junior"
+  ]
+}

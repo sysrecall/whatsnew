@@ -124,4 +124,7 @@ Azure-only project; Bicep has no state file to host/lock, ships day-0 support fo
 
 ## Cost sketch (order of magnitude)
 
-PostgreSQL B1ms ≈ $13/mo · Service Bus Basic ≈ pennies · Storage ≈ pennies · Key Vault ≈ pennies · Functions Flex Consumption within the free grant at this volume · Log Analytics: first 5 GB/mo free. The real spend is per-call: Brave (per query: 48 runs/day × queries), Firecrawl credits (per *new* URL only), Gemini (per *new, non-duplicate* posting). Dedup, `SEARCH_MAX_NEW_JOBS_PER_RUN`, and the instance cap are the cost controls.
+PostgreSQL B1ms ≈ $13/mo · Service Bus Basic ≈ pennies · Storage ≈ pennies · Key Vault ≈ pennies · Functions Flex Consumption within the free grant at this volume · Log Analytics: first 5 GB/mo free. The real spend is per-call: Brave (per query: 48 runs/day × queries), Firecrawl credits (per *new* URL only), Gemini (per *new, non-duplicate* posting). Dedup, `SEARCH_MAX_NEW_JOBS_PER_RUN`, the instance cap, and the **call budgets** are the cost controls.
+
+### Call budgets (Firecrawl / Brave)
+Before every outbound request the client atomically reserves a call in the `api_usage` table (day/week/month, UTC), shared by all instances, so the cap holds under scale-out. Retries each count. When spent: the client raises `BudgetExceededError` without calling the API; `search_jobs` stops discovering (new URLs are capped to remaining budget minus jobs already waiting); the scraper completes the message and leaves the job untouched (no attempt consumed); `maintenance` re-queues it after the period rolls over or the limit is raised. Gemini is not capped. Inspect with `python scripts/usage.py`.

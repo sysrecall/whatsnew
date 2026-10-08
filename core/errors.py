@@ -52,3 +52,15 @@ class LLMOutputError(PipelineError):
 
 class ConfigError(PermanentError):
     """Missing or invalid configuration."""
+
+
+class BudgetExceededError(PipelineError):
+    """A configured daily/weekly/monthly API call budget is used up.
+
+    Deliberately NOT a TransientError: in-process retries must not hammer a spent budget, and the
+    queue must not burn delivery attempts (and dead-letter jobs) just because the budget is empty.
+    """
+
+    def __init__(self, provider: str, period: str, limit: int, used: int):
+        super().__init__(f"{provider} {period} budget exhausted ({used}/{limit} calls)")
+        self.provider, self.period, self.limit, self.used = provider, period, limit, used

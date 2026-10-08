@@ -58,8 +58,10 @@ class BraveSearchClient:
         client: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        budget: Any | None = None,
     ):
         settings.require("brave_api_key")
+        self._budget = budget
         self._s = settings
         self._client = client or httpx.Client(timeout=httpx.Timeout(20.0, connect=10.0))
         self._sleep = sleep
@@ -81,6 +83,8 @@ class BraveSearchClient:
 
     # -- one HTTP call -------------------------------------------------
     def _request(self, params: dict[str, Any]) -> dict[str, Any]:
+        if self._budget is not None:
+            self._budget.reserve()
         self._pace()
         try:
             res = self._client.get(

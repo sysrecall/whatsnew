@@ -88,8 +88,10 @@ class FirecrawlClient:
         client: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        budget: Any | None = None,
     ):
         settings.require("firecrawl_api_key")
+        self._budget = budget  # services.budget.BudgetGuard (or None for unlimited)
         self._s = settings
         # HTTP timeout must exceed Firecrawl's own scrape timeout.
         http_timeout = settings.firecrawl_timeout_ms / 1000 + 30
@@ -111,6 +113,8 @@ class FirecrawlClient:
         self._last_call = self._clock()
 
     def _scrape_once(self, url: str, request_id: str | None) -> ScrapeResult:
+        if self._budget is not None:
+            self._budget.reserve()  # raises BudgetExceededError BEFORE any request/spend
         self._pace()
         body: dict[str, Any] = {
             "url": url,

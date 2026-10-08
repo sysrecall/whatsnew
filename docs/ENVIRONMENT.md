@@ -37,6 +37,10 @@ All settings are Function App application settings (`local.settings.json` locall
 | `BRAVE_MIN_INTERVAL_SECONDS` | 1.1 | Pacing between requests (free plan = 1 req/s). |
 | `BRAVE_MAX_ATTEMPTS` | 4 | Backoff retries. |
 | `SEARCH_MAX_NEW_JOBS_PER_RUN` | 100 | Hard ceiling of new URLs enqueued per tick (0 = unlimited). |
+| `FIRECRAWL_LIMIT_PER_DAY` | 100 | **Hard cap** on Firecrawl calls per UTC day (0 = no cap). Every HTTP attempt incl. retries counts. |
+| `FIRECRAWL_LIMIT_PER_WEEK` | 0 | Cap per ISO week (Mon-Sun, UTC). 0 = no cap. |
+| `FIRECRAWL_LIMIT_PER_MONTH` | 0 | Cap per UTC calendar month. 0 = no cap. The tightest active period wins. |
+| `BRAVE_LIMIT_PER_DAY` / `_WEEK` / `_MONTH` | 0 | Same caps for Brave Search requests (0 = no cap). |
 | `TITLE_EXCLUDE_KEYWORDS` | `senior,staff,principal,lead,sr.,founding` | From your `filter.go`. Empty string disables. Per-query override via `exclude_title_keywords`. |
 | `SEARCH_BLOCKED_DOMAINS` / `SEARCH_ALLOWED_DOMAINS` | empty | Comma-separated. |
 

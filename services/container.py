@@ -12,6 +12,7 @@ from functools import cached_property
 
 from core.config import Settings, get_settings
 from services.brave_search import BraveSearchClient
+from services.budget import BudgetGuard
 from services.config_store import ConfigStore
 from services.database import Database
 from services.firecrawl import FirecrawlClient
@@ -33,8 +34,16 @@ class Container:
         return ConfigStore(self.settings)
 
     @cached_property
+    def firecrawl_budget(self) -> BudgetGuard:
+        return BudgetGuard(self.db, "firecrawl", self.settings.firecrawl_limits)
+
+    @cached_property
+    def brave_budget(self) -> BudgetGuard:
+        return BudgetGuard(self.db, "brave", self.settings.brave_limits)
+
+    @cached_property
     def brave(self) -> BraveSearchClient:
-        return BraveSearchClient(self.settings)
+        return BraveSearchClient(self.settings, budget=self.brave_budget)
 
     @cached_property
     def ingest_queue(self) -> StorageQueueSender:
@@ -46,7 +55,7 @@ class Container:
 
     @cached_property
     def firecrawl(self) -> FirecrawlClient:
-        return FirecrawlClient(self.settings)
+        return FirecrawlClient(self.settings, budget=self.firecrawl_budget)
 
     @cached_property
     def publisher(self) -> ScrapedJobPublisher:

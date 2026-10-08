@@ -574,6 +574,82 @@ class Database:
             cur.execute("SELECT 1 AS ok")
             return cur.fetchone()["ok"] == 1
 
+    # ============================================================ API budgets
+    _PERIOD_START = {
+        "day": "(now() AT TIME ZONE 'utc')::date",
+        "week": "date_trunc('week', now() AT TIME ZONE 'utc')::date",
+        "month": "date_trunc('month', now() AT TIME ZONE 'utc')::date",
+    }
+    _PERIOD_ORDER = ("day", "week", "month")  # fixed lock order => no deadlocks between workers
+
+    def reserve_budget(self, provider: str, n: int, limits: dict[str, int]) -> tuple[bool, str | None, dict[str, int]]:
+        """Atomically add ``n`` calls to every limited period, or add nothing.
+
+        Returns ``(ok, blocking_period, used_by_period)``. Rows are locked ``FOR UPDATE`` so
+        concurrent workers serialise per provider/period and can never overshoot a limit.
+        """
+        active = {p: limits[p] for p in self._PERIOD_ORDER if limits.get(p, 0) > 0}
+        if not active:
+            return True, None, {}
+        used: dict[str, int] = {}
+        with self._tx() as cur:
+            for p in active:
+                cur.execute(
+                    f"INSERT INTO api_usage (provider, period, period_start) "
+                    f"VALUES (%s, %s, {self._PERIOD_START[p]}) ON CONFLICT DO NOTHING", (provider, p))
+            for p in active:
+                cur.execute(
+                    f"SELECT calls FROM api_usage WHERE provider = %s AND period = %s "
+                    f"AND period_start = {self._PERIOD_START[p]} FOR UPDATE", (provider, p))
+                used[p] = cur.fetchone()["calls"]
+            for p, lim in active.items():
+                if used[p] + n > lim:
+                    return False, p, used
+            for p in active:
+                cur.execute(
+                    f"UPDATE api_usage SET calls = calls + %s, updated_at = now() WHERE provider = %s "
+                    f"AND period = %s AND period_start = {self._PERIOD_START[p]}", (n, provider, p))
+        return True, None, used
+
+    def budget_remaining(self, provider: str, limits: dict[str, int]) -> int | None:
+        active = {p: limits[p] for p in self._PERIOD_ORDER if limits.get(p, 0) > 0}
+        if not active:
+            return None
+        remaining: list[int] = []
+        with self._tx() as cur:
+            for p, lim in active.items():
+                cur.execute(
+                    f"SELECT calls FROM api_usage WHERE provider = %s AND period = %s "
+                    f"AND period_start = {self._PERIOD_START[p]}", (provider, p))
+                row = cur.fetchone()
+                remaining.append(lim - (row["calls"] if row else 0))
+        return max(0, min(remaining))
+
+    def usage_snapshot(self) -> list[dict[str, Any]]:
+        with self._tx() as cur:
+            cur.execute(
+                f"""SELECT provider, period, period_start, calls FROM api_usage
+                    WHERE (period = 'day'   AND period_start = {self._PERIOD_START['day']})
+                       OR (period = 'week'  AND period_start = {self._PERIOD_START['week']})
+                       OR (period = 'month' AND period_start = {self._PERIOD_START['month']})
+                    ORDER BY provider, period""")
+            return list(cur.fetchall())
+
+    def count_pending_scrapes(self) -> int:
+        """Jobs that will (or may) still cost a Firecrawl call: waiting in / being processed by the scraper."""
+        with self._tx() as cur:
+            cur.execute("SELECT count(*) AS n FROM jobs WHERE status IN ('new','queued','scraping')")
+            return cur.fetchone()["n"]
+
+    def release_scrape(self, job_id: str) -> None:
+        """Give a job back (budget spent mid-flight): no attempt consumed, maintenance re-queues it later."""
+        with self._tx() as cur:
+            cur.execute(
+                """UPDATE jobs SET status = 'queued', queued_at = now(), updated_at = now(),
+                          scrape_attempts = GREATEST(scrape_attempts - 1, 0), scrape_lease_until = NULL
+                   WHERE id = %s AND status = 'scraping'""", (job_id,))
+            self._event(cur, job_id, "scrape", "deferred_budget", {})
+
     # ============================================================ events
     def record_event(self, job_id: str, stage: str, event: str, detail: dict[str, Any] | None = None) -> None:
         """Best-effort audit event (never raises)."""

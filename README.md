@@ -23,7 +23,7 @@ prompts/job_evaluator.txt  Gemini system prompt (versioned on line 1)
 migrations/001_init.sql    schema + indexes     scripts/  migrate · reevaluate · dlq_replay · profile_from_markdown
 config/*.example.json      profile + search queries (live copies are edited in Blob Storage, no redeploy)
 infrastructure/            main.bicep · deploy.sh · Service Bus emulator config
-tests/                     149 tests; external APIs mocked; DB tests run on real PostgreSQL
+tests/                     160 tests; external APIs mocked; DB tests run on real PostgreSQL
 ```
 
 ## Run it locally
@@ -79,7 +79,7 @@ Watch a job end-to-end: `SELECT stage, event, detail FROM job_events WHERE job_i
 
 ```bash
 pytest                                   # 119 tests, no network, no database
-# + 30 integration/e2e tests on real PostgreSQL (same SQL that runs in production):
+# + 41 integration/e2e tests on real PostgreSQL (same SQL that runs in production):
 docker compose up -d postgres
 docker compose exec postgres createdb -U jobs jobs_test
 TEST_DATABASE_URL=postgresql://jobs:jobs@localhost:5432/jobs_test pytest   # wipes the `public` schema; the DB name must contain "test"

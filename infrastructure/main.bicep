@@ -43,6 +43,12 @@ param matchNotificationThreshold int = 85
 param searchSchedule string = '0 */30 * * * *'
 param maintenanceSchedule string = '0 */15 * * * *'
 param braveResultsPerQuery int = 20
+@description('Hard cap on Firecrawl calls per UTC day (0 = none)')
+param firecrawlLimitPerDay int = 100
+@description('Hard cap per ISO week (0 = none)')
+param firecrawlLimitPerWeek int = 0
+@description('Hard cap per month (0 = none)')
+param firecrawlLimitPerMonth int = 0
 param searchMaxNewJobsPerRun int = 100
 
 @description('Service Bus lock duration (ISO 8601). Must exceed the worst-case evaluation time.')
@@ -302,6 +308,9 @@ var baseSettings = [
   { name: 'MAINTENANCE_SCHEDULE', value: maintenanceSchedule }
   { name: 'BRAVE_RESULTS_PER_QUERY', value: string(braveResultsPerQuery) }
   { name: 'SEARCH_MAX_NEW_JOBS_PER_RUN', value: string(searchMaxNewJobsPerRun) }
+  { name: 'FIRECRAWL_LIMIT_PER_DAY', value: string(firecrawlLimitPerDay) }
+  { name: 'FIRECRAWL_LIMIT_PER_WEEK', value: string(firecrawlLimitPerWeek) }
+  { name: 'FIRECRAWL_LIMIT_PER_MONTH', value: string(firecrawlLimitPerMonth) }
   { name: 'NOTIFICATION_PROVIDER', value: notificationProvider }
   { name: 'NOTIFICATION_TARGET', value: notificationTarget }
   { name: 'MATCH_NOTIFICATION_THRESHOLD', value: string(matchNotificationThreshold) }

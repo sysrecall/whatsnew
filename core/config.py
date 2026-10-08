@@ -91,6 +91,14 @@ class Settings:
     firecrawl_max_age_ms: int = 0  # 0 = always fresh (job pages change/close)
     firecrawl_max_attempts: int = 4
     firecrawl_min_interval_seconds: float = 0.0  # per-instance spacing between calls
+    # Hard call budgets (0 = unlimited). Every HTTP request counts, retries included. UTC periods;
+    # week = ISO week (Monday start), month = calendar month.
+    firecrawl_limit_per_day: int = 100
+    firecrawl_limit_per_week: int = 0
+    firecrawl_limit_per_month: int = 0
+    brave_limit_per_day: int = 0
+    brave_limit_per_week: int = 0
+    brave_limit_per_month: int = 0
     min_scraped_chars: int = 200  # from main.go minScrapedContent
     max_content_chars: int = 200_000  # hard cap on stored raw content
     scrape_lease_seconds: int = 180
@@ -178,6 +186,12 @@ class Settings:
             firecrawl_max_age_ms=_int(g("FIRECRAWL_MAX_AGE_MS"), 0, "FIRECRAWL_MAX_AGE_MS", 0),
             firecrawl_max_attempts=_int(g("FIRECRAWL_MAX_ATTEMPTS"), 4, "FIRECRAWL_MAX_ATTEMPTS", 1),
             firecrawl_min_interval_seconds=_float(g("FIRECRAWL_MIN_INTERVAL_SECONDS"), 0.0, "FIRECRAWL_MIN_INTERVAL_SECONDS"),
+            firecrawl_limit_per_day=_int(g("FIRECRAWL_LIMIT_PER_DAY"), 100, "FIRECRAWL_LIMIT_PER_DAY", 0),
+            firecrawl_limit_per_week=_int(g("FIRECRAWL_LIMIT_PER_WEEK"), 0, "FIRECRAWL_LIMIT_PER_WEEK", 0),
+            firecrawl_limit_per_month=_int(g("FIRECRAWL_LIMIT_PER_MONTH"), 0, "FIRECRAWL_LIMIT_PER_MONTH", 0),
+            brave_limit_per_day=_int(g("BRAVE_LIMIT_PER_DAY"), 0, "BRAVE_LIMIT_PER_DAY", 0),
+            brave_limit_per_week=_int(g("BRAVE_LIMIT_PER_WEEK"), 0, "BRAVE_LIMIT_PER_WEEK", 0),
+            brave_limit_per_month=_int(g("BRAVE_LIMIT_PER_MONTH"), 0, "BRAVE_LIMIT_PER_MONTH", 0),
             min_scraped_chars=_int(g("MIN_SCRAPED_CHARS"), 200, "MIN_SCRAPED_CHARS", 0),
             max_content_chars=_int(g("MAX_CONTENT_CHARS"), 200_000, "MAX_CONTENT_CHARS", 1000),
             scrape_lease_seconds=_int(g("SCRAPE_LEASE_SECONDS"), 180, "SCRAPE_LEASE_SECONDS", 10),
@@ -214,6 +228,16 @@ class Settings:
         )
         s.validate_thresholds()
         return s
+
+    @property
+    def firecrawl_limits(self) -> dict[str, int]:
+        return {"day": self.firecrawl_limit_per_day, "week": self.firecrawl_limit_per_week,
+                "month": self.firecrawl_limit_per_month}
+
+    @property
+    def brave_limits(self) -> dict[str, int]:
+        return {"day": self.brave_limit_per_day, "week": self.brave_limit_per_week,
+                "month": self.brave_limit_per_month}
 
     def validate_thresholds(self) -> None:
         t = (self.threshold_strong_match, self.threshold_match, self.threshold_maybe, self.threshold_weak_match)

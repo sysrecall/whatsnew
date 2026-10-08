@@ -20,4 +20,5 @@ def search_jobs(timer: func.TimerRequest) -> None:
     if timer.past_due:
         logging.warning("search timer is past due; running now")
     c.settings.require("brave_api_key")
-    run_search(settings=c.settings, db=c.db, config=c.config, brave=c.brave, ingest=c.ingest_queue)
+    run_search(settings=c.settings, db=c.db, config=c.config, brave=c.brave, ingest=c.ingest_queue,
+               firecrawl_budget=c.firecrawl_budget)

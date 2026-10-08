@@ -85,10 +85,12 @@ def pg_dsn():
     if "test" not in dbname.lower():  # this fixture DROPs the public schema - never run it on a real DB
         pytest.exit(f"refusing to run: TEST_DATABASE_URL database {dbname!r} must contain 'test'", returncode=2)
 
-    migration = (Path(__file__).resolve().parent.parent / "migrations" / "001_init.sql").read_text()
+    mdir = Path(__file__).resolve().parent.parent / "migrations"
+    migrations = [f.read_text() for f in sorted(mdir.glob("[0-9][0-9][0-9]_*.sql"))]
     with psycopg.connect(dsn, autocommit=True) as c:
         c.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
-        c.execute(migration)
+        for m in migrations:
+            c.execute(m)
     return dsn
 
 
@@ -99,7 +101,7 @@ def db(pg_dsn):
     from services.database import Database
 
     with psycopg.connect(pg_dsn, autocommit=True) as c:
-        c.execute("TRUNCATE jobs, evaluations, notifications, job_events RESTART IDENTITY CASCADE")
+        c.execute("TRUNCATE jobs, evaluations, notifications, job_events, api_usage RESTART IDENTITY CASCADE")
     d = Database(make_settings(DATABASE_CONNECTION_STRING=pg_dsn))
     yield d
     d.close()
